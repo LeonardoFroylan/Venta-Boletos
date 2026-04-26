@@ -18,7 +18,8 @@ namespace Venta_Boletos.Controllers
             _db = dbService;
         }
 
-        public async Task Procesar(VentaBoleto venta) => await _db.Ventas.InsertOneAsync(venta);
+        // Método renombrado de Procesar a RegistrarVenta
+        public async Task RegistrarVenta(VentaBoleto venta) => await _db.Ventas.InsertOneAsync(venta);
 
         public async Task<int> TotalBoletosVendidos(string juegoId)
         {

@@ -2,53 +2,58 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Venta_Boletos.Views.EventoPage"
-             Title="Programación"
-             BackgroundColor="#F0F2F5">
-
+            Title="Gestión de Eventos LMP"
+             BackgroundColor="#0C2340">
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="15">
-            <Frame BackgroundColor="#0C2340" Padding="15" CornerRadius="10" HasShadow="True">
-                <Label Text="NUEVO JUEGO LMP" TextColor="White" HorizontalOptions="Center" FontAttributes="Bold" FontSize="18"/>
-            </Frame>
+        <VerticalStackLayout Spacing="20" Padding="20">
 
-            <Frame BackgroundColor="White" HasShadow="True" CornerRadius="15" Padding="20">
-                <VerticalStackLayout Spacing="15">
-
-                    <Label Text="Equipos" FontAttributes="Bold" TextColor="#0C2340" FontSize="16"/>
-                    <Grid ColumnDefinitions="*, auto, *">
-                        <Entry Grid.Column="0" x:Name="txtLocal" Placeholder="Equipo Local" />
-                        <Label Grid.Column="1" Text="VS" VerticalOptions="Center" FontAttributes="Bold" TextColor="#E31837" Margin="10,0"/>
-                        <Entry Grid.Column="2" x:Name="txtVisita" Placeholder="Equipo Visita" />
-                    </Grid>
-
-                    <Label Text="Boletaje y Costo" FontAttributes="Bold" TextColor="#0C2340" FontSize="16" Margin="0,10,0,0"/>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="15">
-                        <Entry Grid.Column="0" x:Name="txtBoletos" Placeholder="No. Boletos" Keyboard="Numeric" />
-                        <Entry Grid.Column="1" x:Name="txtPrecio" Placeholder="Precio ($)" Keyboard="Numeric" />
-                    </Grid>
-
-                    <Label Text="Fecha y Hora del Encuentro" FontAttributes="Bold" TextColor="#0C2340" FontSize="16" Margin="0,10,0,0"/>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="15">
-                        <DatePicker Grid.Column="0" x:Name="dpFecha" MinimumDate="2026-01-01" />
-                        <TimePicker Grid.Column="1" x:Name="tpHora" />
-                    </Grid>
-
-                    <Label Text="Estadio Anfitrión" FontAttributes="Bold" TextColor="#0C2340" FontSize="16" Margin="0,10,0,0"/>
-                    <Picker x:Name="pickerEstadios" 
-                            Title="Selecciona un estadio"
-                            SelectedIndexChanged="OnEstadioSelected" />
-
-                    <Button x:Name="btnGuardar"
-                            Text="GUARDAR EVENTO" 
-                            Clicked="OnGuardarEventoClicked" 
-                            BackgroundColor="#228B22" 
-                            TextColor="White" 
-                            CornerRadius="25" 
-                            FontAttributes="Bold" 
-                            Margin="0,15,0,0"
-                            HeightRequest="50"/>
+            <Frame BackgroundColor="#6F432A" CornerRadius="15" Padding="15" HasShadow="False" BorderColor="Transparent">
+                <VerticalStackLayout Spacing="5" HorizontalOptions="Center">
+                    <Label Text="Desarrollado por" FontSize="11" TextColor="#E5E7EB" HorizontalOptions="Center"/>
+                    <Label Text="TecnoFroyDevs®" FontSize="16" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" CharacterSpacing="1"/>
                 </VerticalStackLayout>
             </Frame>
+
+            <Label Text="NUEVO JUEGO LMP" FontAttributes="Bold" TextColor="White" FontSize="22" HorizontalOptions="Center" Margin="0,10,0,0"/>
+
+            <Frame BackgroundColor="#6F432A" CornerRadius="20" Padding="25" HasShadow="True" BorderColor="Transparent">
+                <VerticalStackLayout Spacing="20">
+
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="🧢 EQUIPOS" FontAttributes="Bold" TextColor="White" FontSize="12"/>
+                        <Grid ColumnDefinitions="*, Auto, *" ColumnSpacing="10">
+                            <Entry Grid.Column="0" x:Name="txtEquipoLocal" Placeholder="Local" BackgroundColor="#F8F6F0" TextColor="#0C2340" HorizontalTextAlignment="Center"/>
+                            <Label Grid.Column="1" Text="VS" FontAttributes="Bold" TextColor="#E31837" FontSize="16" VerticalOptions="Center"/>
+                            <Entry Grid.Column="2" x:Name="txtEquipoVisita" Placeholder="Visita" BackgroundColor="#F8F6F0" TextColor="#0C2340" HorizontalTextAlignment="Center"/>
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="🎟️ BOLETAJE Y COSTO" FontAttributes="Bold" TextColor="White" FontSize="12"/>
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="15">
+                            <Entry Grid.Column="0" x:Name="txtBoletos" Placeholder="No. Boletos" Keyboard="Numeric" BackgroundColor="#F8F6F0" TextColor="#0C2340"/>
+                            <Entry Grid.Column="1" x:Name="txtPrecio" Placeholder="Precio ($)" Keyboard="Numeric" BackgroundColor="#F8F6F0" TextColor="#0C2340"/>
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="📅 FECHA Y HORA" FontAttributes="Bold" TextColor="White" FontSize="12"/>
+                        <Grid ColumnDefinitions="*, *" ColumnSpacing="15">
+                            <DatePicker Grid.Column="0" x:Name="dateFecha" BackgroundColor="#F8F6F0" TextColor="#0C2340"/>
+                            <TimePicker Grid.Column="1" x:Name="timeHora" BackgroundColor="#F8F6F0" TextColor="#0C2340"/>
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="🏟️ ESTADIO ANFITRIÓN" FontAttributes="Bold" TextColor="White" FontSize="12"/>
+                        <Picker x:Name="pickerEstadio" Title="Seleccione sede..." BackgroundColor="#F8F6F0" TextColor="#0C2340" TitleColor="#6B7280"/>
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+            </Frame>
+
+            <Button Text="✅ GUARDAR EVENTO" Clicked="OnGuardarEventoClicked" BackgroundColor="#228B22" TextColor="White" CornerRadius="12" FontAttributes="Bold" HeightRequest="55" Margin="0,10,0,30"/>
+
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

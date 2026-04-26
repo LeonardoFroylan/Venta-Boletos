@@ -29,7 +29,6 @@ namespace Venta_Boletos.Controllers
             return await _juegosCollection.Find(_ => true).ToListAsync();
         }
 
-        // BÚSQUEDA POR NOMBRE (La mantenemos por si la usas en otro lado)
         public async Task<List<Juego>> ObtenerPorEstadio(string estadioNombre)
         {
             return await _juegosCollection
@@ -37,7 +36,6 @@ namespace Venta_Boletos.Controllers
                 .ToListAsync();
         }
 
-        // NUEVA BÚSQUEDA EXACTA POR ID (Esta es la que usará el Mapa ahora)
         public async Task<List<Juego>> ObtenerPorEstadioId(string estadioId)
         {
             return await _juegosCollection
@@ -50,6 +48,18 @@ namespace Venta_Boletos.Controllers
             return await _juegosCollection
                 .Find(j => j.EsActivo == true)
                 .ToListAsync();
+        }
+
+        
+        public async Task Actualizar(Juego juego)
+        {
+            await _juegosCollection.ReplaceOneAsync(j => j.Id == juego.Id, juego);
+        }
+
+        
+        public async Task Eliminar(string id)
+        {
+            await _juegosCollection.DeleteOneAsync(j => j.Id == id);
         }
 
         public async Task Desactivar(string juegoId)
