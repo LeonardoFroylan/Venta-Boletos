@@ -1,22 +1,24 @@
 using Venta_Boletos.Models;
 using Venta_Boletos.Controllers;
+using System;
+using Microsoft.Maui.Controls;
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Venta_Boletos.Views;
 
 public partial class EventoPage : ContentPage
 {
     private readonly EstadiosController _estadiosCtrl;
     private readonly JuegosController _juegosCtrl;
-
-    // 1. Agregamos el proveedor de servicios de MAUI
     private readonly IServiceProvider _serviceProvider;
 
-    // 2. Solicitamos el IServiceProvider en el constructor
     public EventoPage(EstadiosController estadiosCtrl, JuegosController juegosCtrl, IServiceProvider serviceProvider)
     {
         InitializeComponent();
         _estadiosCtrl = estadiosCtrl;
         _juegosCtrl = juegosCtrl;
-        _serviceProvider = serviceProvider; // Guardamos la referencia
+        _serviceProvider = serviceProvider;
+        pickerEstadio.SelectedIndexChanged += OnEstadioSelected;
     }
 
     protected override async void OnAppearing()
@@ -24,50 +26,49 @@ public partial class EventoPage : ContentPage
         base.OnAppearing();
         var lista = await _estadiosCtrl.ObtenerTodos();
         lista.Insert(0, new Estadio { Id = "NUEVO", Nombre = "+ Agregar uno nuevo" });
-        pickerEstadios.ItemsSource = lista;
+        pickerEstadio.ItemsSource = lista;
     }
 
     private async void OnEstadioSelected(object sender, EventArgs e)
     {
-        var seleccionado = (Estadio)pickerEstadios.SelectedItem;
+        var seleccionado = pickerEstadio.SelectedItem as Estadio;
         if (seleccionado != null && seleccionado.Id == "NUEVO")
         {
-            pickerEstadios.SelectedIndex = -1;
-
-            // 3. En lugar de usar "new", usamos el ServiceProvider para evitar el crash
+            pickerEstadio.SelectedIndex = -1;
             var pantallaNuevoEstadio = _serviceProvider.GetService<NuevoEstadioMapPage>();
-
-            if (pantallaNuevoEstadio != null)
-            {
-                await Navigation.PushAsync(pantallaNuevoEstadio);
-            }
+            if (pantallaNuevoEstadio != null) await Navigation.PushAsync(pantallaNuevoEstadio);
         }
     }
 
     private async void OnGuardarEventoClicked(object sender, EventArgs e)
     {
-        var estadioSeleccionado = (Estadio)pickerEstadios.SelectedItem;
-        if (estadioSeleccionado == null || estadioSeleccionado.Id == "NUEVO") return;
+        var estadioSeleccionado = pickerEstadio.SelectedItem as Estadio;
+
+        // Validaciones estrictas
+        if (estadioSeleccionado == null || estadioSeleccionado.Id == "NUEVO") { await DisplayAlert("Error", "Seleccione un estadio válido.", "OK"); return; }
+        if (string.IsNullOrEmpty(txtEquipoLocal.Text?.Trim()) || string.IsNullOrEmpty(txtEquipoVisita.Text?.Trim())) { await DisplayAlert("Error", "Ingrese los nombres de ambos equipos.", "OK"); return; }
+        if (!int.TryParse(txtBoletos.Text, out int boletos) || boletos <= 0) { await DisplayAlert("Error", "Boletaje inválido.", "OK"); return; }
+        if (!double.TryParse(txtPrecio.Text, out double precio) || precio < 0) { await DisplayAlert("Error", "Precio inválido.", "OK"); return; }
 
         var juego = new Juego
         {
-            EquipoLocal = txtLocal.Text,
-            EquipoVisita = txtVisita.Text,
-            BoletosTotales = int.Parse(txtBoletos.Text),
-            Precio = double.Parse(txtPrecio.Text),
-            FechaHora = dpFecha.Date.Add(tpHora.Time),
+            EquipoLocal = txtEquipoLocal.Text.Trim(),
+            EquipoVisita = txtEquipoVisita.Text.Trim(),
+            BoletosTotales = boletos,
+            Precio = precio,
+            FechaHora = dateFecha.Date.Add(timeHora.Time),
             EstadioId = estadioSeleccionado.Id,
-            EstadioNombre = estadioSeleccionado.Nombre
+            EstadioNombre = estadioSeleccionado.Nombre,
+            EsActivo = true // Por defecto inicia activo
         };
 
         await _juegosCtrl.Guardar(juego);
-        await DisplayAlert("Éxito", "Juego Programado", "OK");
+        await DisplayAlert("Éxito", "Juego programado correctamente.", "OK");
 
-        // Un buen detalle de UX: Limpiar el formulario después de guardar
-        txtLocal.Text = "";
-        txtVisita.Text = "";
+        txtEquipoLocal.Text = "";
+        txtEquipoVisita.Text = "";
         txtBoletos.Text = "";
         txtPrecio.Text = "";
-        pickerEstadios.SelectedIndex = -1;
+        pickerEstadio.SelectedIndex = -1;
     }
 }

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 
 namespace Venta_Boletos.Models
 {
+    [BsonIgnoreExtraElements]
     public class VentaBoleto
     {
         [BsonId]
@@ -17,7 +18,8 @@ namespace Venta_Boletos.Models
         public string JuegoId { get; set; }
         public int Cantidad { get; set; }
         public decimal TotalPagado { get; set; }
-        public string ClienteTelefono { get; set; }
+        public string? NombreCliente { get; set; }
+        public string? TelefonoCliente { get; set; }
         public DateTime FechaVenta { get; set; }
     }
 }

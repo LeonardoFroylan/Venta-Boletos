@@ -3,25 +3,34 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
             xmlns:mapsui="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
              x:Class="Venta_Boletos.Views.NuevoEstadioMapPage"
-             Title="Fijar Ubicación">
-
+             Title="Gestión de Sedes">
     <Grid>
-        <mapsui:MapControl x:Name="mapaNuevoControl" 
-                           VerticalOptions="FillAndExpand" 
-                           HorizontalOptions="FillAndExpand" />
+        <mapsui:MapControl x:Name="mapaNuevoControl" VerticalOptions="FillAndExpand" HorizontalOptions="FillAndExpand" />
 
-        <Frame x:Name="cardCrear" IsVisible="False" VerticalOptions="End" BackgroundColor="White" CornerRadius="20" Margin="20,0,20,30" Padding="20">
-            <VerticalStackLayout Spacing="12">
-                <Label Text="DATOS DE LA SEDE" FontAttributes="Bold" TextColor="#0C2340" HorizontalOptions="Center"/>
-                <HorizontalStackLayout HorizontalOptions="Center" Spacing="5">
-                    <Label Text="Lat:" FontAttributes="Bold"/>
-                    <Label x:Name="lblLat" Text="0.00" TextColor="Gray"/>
-                    <Label Text="Lon:" FontAttributes="Bold" Margin="10,0,0,0"/>
-                    <Label x:Name="lblLon" Text="0.00" TextColor="Gray"/>
+        <Frame HorizontalOptions="Center" VerticalOptions="Start" Margin="0,15,0,0" Padding="15,5" 
+               BackgroundColor="#E66F432A" CornerRadius="15" HasShadow="False" BorderColor="Transparent" InputTransparent="True">
+            <Label Text="Desarrollado por TecnoFroyDevs®" FontSize="11" FontAttributes="Bold" TextColor="White"/>
+        </Frame>
+
+        <Frame x:Name="cardCrear" IsVisible="False" VerticalOptions="End" BackgroundColor="#6F432A" 
+               CornerRadius="25" Margin="20,0,20,30" Padding="25" BorderColor="Transparent">
+            <VerticalStackLayout Spacing="15">
+                <Label Text="📍 DATOS DE LA SEDE" FontAttributes="Bold" TextColor="White" FontSize="16" HorizontalOptions="Center"/>
+                <BoxView HeightRequest="1" Color="#8B5A2B"/>
+
+                <HorizontalStackLayout HorizontalOptions="Center" Spacing="8">
+                    <Label Text="Lat:" FontAttributes="Bold" TextColor="#E5E7EB"/>
+                    <Label x:Name="lblLat" Text="0.00" TextColor="White" FontAttributes="Bold"/>
+                    <Label Text="Lon:" FontAttributes="Bold" TextColor="#E5E7EB" Margin="10,0,0,0"/>
+                    <Label x:Name="lblLon" Text="0.00" TextColor="White" FontAttributes="Bold"/>
                 </HorizontalStackLayout>
-                <Entry x:Name="txtNombreEstadio" Placeholder="Nombre del Estadio" BackgroundColor="#F0F2F5"/>
-                <Button Text="GUARDAR ESTADIO" Clicked="OnGuardarClicked" BackgroundColor="#228B22" TextColor="White" CornerRadius="10"/>
-                <Button Text="CANCELAR" Clicked="OnCancelarClicked" BackgroundColor="Transparent" TextColor="#E31837" />
+
+                <Entry x:Name="txtNombreEstadio" Placeholder="🏟️ Nombre del Estadio" BackgroundColor="#F8F6F0" TextColor="#0C2340" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="15" Margin="0,10,0,0">
+                    <Button Grid.Column="0" Text="✅ GUARDAR" Clicked="OnGuardarClicked" BackgroundColor="#228B22" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+                    <Button Grid.Column="1" Text="❌ CANCELAR" Clicked="OnCancelarClicked" BackgroundColor="#E31837" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+                </Grid>
             </VerticalStackLayout>
         </Frame>
     </Grid>
