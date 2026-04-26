@@ -20,7 +20,6 @@ namespace Venta_Boletos.Controllers
 
         public async Task Guardar(Juego juego)
         {
-            // Por defecto, todo juego nuevo nace activo
             juego.EsActivo = true;
             await _juegosCollection.InsertOneAsync(juego);
         }
@@ -30,43 +29,35 @@ namespace Venta_Boletos.Controllers
             return await _juegosCollection.Find(_ => true).ToListAsync();
         }
 
+        // BÚSQUEDA POR NOMBRE (La mantenemos por si la usas en otro lado)
         public async Task<List<Juego>> ObtenerPorEstadio(string estadioNombre)
         {
-            // Busca todos los juegos que pertenezcan a este estadio
             return await _juegosCollection
                 .Find(j => j.EstadioNombre == estadioNombre)
                 .ToListAsync();
         }
 
-        public async Task<Juego?> ObtenerProximoPorEstadio(string estadioNombre)
+        // NUEVA BÚSQUEDA EXACTA POR ID (Esta es la que usará el Mapa ahora)
+        public async Task<List<Juego>> ObtenerPorEstadioId(string estadioId)
         {
-            var ahora = DateTime.Now;
-
-            // Busca el juego de ese estadio, que sea en el futuro, 
-            // lo ordena por fecha y te entrega el que sigue inmediatamente.
             return await _juegosCollection
-                .Find(j => j.EstadioNombre == estadioNombre && j.FechaHora > ahora && j.EsActivo == true)
-                .SortBy(j => j.FechaHora)
-                .FirstOrDefaultAsync();
+                .Find(j => j.EstadioId == estadioId)
+                .ToListAsync();
         }
 
         public async Task<List<Juego>> ObtenerActivos()
         {
-            // Trae todos los juegos donde EsActivo sea verdadero
             return await _juegosCollection
                 .Find(j => j.EsActivo == true)
                 .ToListAsync();
         }
 
-        // Corregirá el error en la línea 67: Apaga un juego en la base de datos pasándole su ID
         public async Task Desactivar(string juegoId)
         {
-            // Usamos Builders de Mongo para cambiar solo el campo "EsActivo" a falso sin borrar el documento
             var update = Builders<Juego>.Update.Set(j => j.EsActivo, false);
             await _juegosCollection.UpdateOneAsync(j => j.Id == juegoId, update);
         }
 
-        // (OPCIONAL) Sobrecarga: Por si en tu VentaPage le estás pasando el objeto completo en lugar del ID
         public async Task Desactivar(Juego juego)
         {
             if (!string.IsNullOrEmpty(juego.Id))

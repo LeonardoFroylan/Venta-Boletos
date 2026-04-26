@@ -57,11 +57,17 @@
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.0" />
 		<PackageReference Include="MongoDB.Driver" Version="2.24.0" />
 		<PackageReference Include="Mapsui.Maui" Version="4.1.5" />
+		<PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="2.88.7" />
 	</ItemGroup>
 
-	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+	<ItemGroup Condition="$(TargetFramework.Contains('-android'))">
+		<PackageReference Include="SkiaSharp.NativeAssets.Android" Version="2.88.7" />
 		<PackageReference Include="Xamarin.AndroidX.Collection" Version="1.4.0.4" />
 		<PackageReference Include="Xamarin.AndroidX.Collection.Jvm" Version="1.4.0.4" />
+	</ItemGroup>
+
+	<ItemGroup Condition="$(TargetFramework.Contains('-windows'))">
+		<PackageReference Include="SkiaSharp.NativeAssets.WinUI" Version="2.88.7" />
 	</ItemGroup>
 
 	
