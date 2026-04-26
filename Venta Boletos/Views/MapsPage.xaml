@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+           xmlns:mapsui="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
+             x:Class="Venta_Boletos.Views.MapsPage"
+             Title="Mapa LMP">
+
+    <Grid>
+        <mapsui:MapView x:Name="mapaView" 
+                    VerticalOptions="FillAndExpand" 
+                    HorizontalOptions="FillAndExpand" />
+
+        <Button Text="📍" 
+            Clicked="OnIrMiUbicacionClicked"
+            BackgroundColor="White"
+            TextColor="#0C2340"
+            FontSize="20"
+            HeightRequest="50"
+            WidthRequest="50"
+            CornerRadius="25"
+            HorizontalOptions="End"
+            VerticalOptions="End"
+            Margin="20,0,20,120" />
+
+        <Frame x:Name="cardReporte" IsVisible="False" VerticalOptions="End" BackgroundColor="White" CornerRadius="20" Margin="20,0,20,30" Padding="20" HasShadow="True">
+            <VerticalStackLayout Spacing="10">
+                <Label x:Name="lblNombreEstadio" Text="Estadio" FontAttributes="Bold" TextColor="#0C2340" FontSize="18" HorizontalOptions="Center"/>
+                <BoxView HeightRequest="1" Color="#E0E0E0" Margin="0,5"/>
+                <Label Text="Próximo Encuentro:" FontAttributes="Bold" TextColor="#0C2340"/>
+                <Label x:Name="lblEquipos" Text="Cargando..." TextColor="#228B22" FontAttributes="Bold" FontSize="16"/>
+                <Label x:Name="lblFechaHora" Text="--" TextColor="Gray" FontSize="14"/>
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="10" Margin="0,15,0,0">
+                    <Label Grid.Row="0" Grid.Column="0" Text="Boletos Vendidos:" FontAttributes="Bold" TextColor="#0C2340"/>
+                    <Label Grid.Row="0" Grid.Column="1" x:Name="lblBoletosVendidos" Text="0" TextColor="#0C2340"/>
+                    <Label Grid.Row="1" Grid.Column="0" Text="Recaudación:" FontAttributes="Bold" TextColor="#0C2340"/>
+                    <Label Grid.Row="1" Grid.Column="1" x:Name="lblRecaudado" Text="$0.00" TextColor="#228B22" FontAttributes="Bold"/>
+                </Grid>
+                <Button Text="CERRAR REPORTE" Clicked="OnCerrarReporteClicked" BackgroundColor="Transparent" TextColor="#E31837" Margin="0,10,0,0"/>
+            </VerticalStackLayout>
+        </Frame>
+
+        <Frame x:Name="cardSinEventos" IsVisible="False" VerticalOptions="End" BackgroundColor="#FFEBEE" CornerRadius="20" Margin="20,0,20,30" Padding="20">
+            <VerticalStackLayout Spacing="10">
+                <Label x:Name="lblEstadioSinEventos" Text="Estadio" FontAttributes="Bold" TextColor="#0C2340" HorizontalOptions="Center"/>
+                <Label Text="No hay juegos programados próximos en esta sede." TextColor="#E31837" HorizontalOptions="Center"/>
+                <Button Text="CERRAR" Clicked="OnCerrarReporteClicked" BackgroundColor="Transparent" TextColor="#0C2340" />
+            </VerticalStackLayout>
+        </Frame>
+    </Grid>
+</ContentPage>

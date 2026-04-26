@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="Venta_Boletos.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:Venta_Boletos.Views"
+    Shell.FlyoutBehavior="Disabled"
+    Shell.TabBarBackgroundColor="#0C2340"
+    Shell.TabBarTitleColor="#FFFFFF"
+    Shell.UnselectedColor="#808080">
+
+    <TabBar>
+        <Tab Title="Eventos">
+            <ShellContent ContentTemplate="{DataTemplate views:EventoPage}" />
+        </Tab>
+        <Tab Title="Venta">
+            <ShellContent ContentTemplate="{DataTemplate views:VentaPage}" />
+        </Tab>
+        <Tab Title="Mapa">
+            <ShellContent ContentTemplate="{DataTemplate views:MapsPage}" />
+        </Tab>
+    </TabBar>
+</Shell>
