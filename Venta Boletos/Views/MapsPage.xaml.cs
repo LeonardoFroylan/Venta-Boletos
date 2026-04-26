@@ -2,7 +2,10 @@ using Venta_Boletos.Controllers;
 using Venta_Boletos.Models;
 using Mapsui.Projections;
 using Mapsui.Tiling;
-using Mapsui.UI.Maui;
+using Mapsui.Layers;
+using Mapsui.Nts;
+using Microsoft.Maui.Devices;
+using Microsoft.Maui.ApplicationModel;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,8 +17,13 @@ public partial class MapsPage : ContentPage
     private readonly EstadiosController _estadiosCtrl;
     private readonly JuegosController _juegosCtrl;
     private readonly VentasController _ventasCtrl;
-    private bool _isGpsActive = false;
-    private Pin? _userLocationPin;
+    private bool _isTracking = false;
+    private Mapsui.MPoint? _destinoSeleccionado;
+
+    // EL SECRETO REVELADO: IsMapInfoLayer = true hace que los pines sean "tocables"
+    private readonly WritableLayer _capaConJuegos = new WritableLayer { Name = "CapaConJuegos", IsMapInfoLayer = true };
+    private readonly WritableLayer _capaSinJuegos = new WritableLayer { Name = "CapaSinJuegos", IsMapInfoLayer = true };
+    private readonly WritableLayer _capaGPS = new WritableLayer { Name = "CapaGPS", IsMapInfoLayer = false }; // El GPS no se toca
 
     public MapsPage(EstadiosController estadiosCtrl, JuegosController juegosCtrl, VentasController ventasCtrl)
     {
@@ -24,72 +32,132 @@ public partial class MapsPage : ContentPage
         _juegosCtrl = juegosCtrl;
         _ventasCtrl = ventasCtrl;
 
-        mapaView.Map = new Mapsui.Map();
-        mapaView.Map.Layers.Add(OpenStreetMap.CreateTileLayer());
-        mapaView.PinClicked += OnPinEstadioClicked;
+        var map = new Mapsui.Map();
+        map.Layers.Add(OpenStreetMap.CreateTileLayer());
+
+        map.Layers.Add(_capaSinJuegos);
+        map.Layers.Add(_capaConJuegos);
+        map.Layers.Add(_capaGPS);
+
+        mapaControl.Map = map;
+
+        mapaControl.Info += async (s, e) =>
+        {
+            if (e.MapInfo?.Feature != null)
+            {
+                e.Handled = true;
+                string estadioNombre = e.MapInfo.Feature["Nombre"]?.ToString() ?? "Estadio";
+                var proximoJuego = e.MapInfo.Feature["Juego"] as Juego;
+                _destinoSeleccionado = e.MapInfo.WorldPosition;
+
+                if (proximoJuego != null)
+                {
+                    Dispatcher.Dispatch(() =>
+                    {
+                        cardSinEventos.IsVisible = false;
+                        cardReporte.IsVisible = true;
+                        lblNombreEstadio.Text = estadioNombre;
+                        lblEquipos.Text = $"{proximoJuego.EquipoLocal} VS {proximoJuego.EquipoVisita}";
+                        lblFechaHora.Text = proximoJuego.FechaHora.ToString("f");
+                    });
+
+                    if (!string.IsNullOrEmpty(proximoJuego.Id))
+                    {
+                        var vendidos = await _ventasCtrl.TotalBoletosVendidos(proximoJuego.Id);
+                        var recaudado = await _ventasCtrl.TotalRecaudado(proximoJuego.Id);
+
+                        Dispatcher.Dispatch(() =>
+                        {
+                            lblBoletosVendidos.Text = vendidos.ToString();
+                            lblRecaudado.Text = recaudado.ToString("C");
+                        });
+                    }
+                }
+                else
+                {
+                    Dispatcher.Dispatch(() =>
+                    {
+                        cardReporte.IsVisible = false;
+                        cardSinEventos.IsVisible = true;
+                        lblEstadioSinEventos.Text = estadioNombre;
+                    });
+                }
+            }
+        };
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        while (mapaControl.Width <= 0 || mapaControl.Height <= 0) { await Task.Delay(100); }
         await CargarEstadiosConEventos();
     }
 
     private async Task CargarEstadiosConEventos()
     {
-        mapaView.Pins.Clear();
-        var estadios = await _estadiosCtrl.ObtenerTodos();
-        var ahora = DateTime.Now;
-
-        foreach (var est in estadios)
+        try
         {
-            var juegos = await _juegosCtrl.ObtenerPorEstadio(est.Nombre);
-            var proximo = juegos
-                .Where(j => j.FechaHora > ahora && j.EsActivo)
-                .OrderBy(j => j.FechaHora)
-                .FirstOrDefault();
+            var estadios = await _estadiosCtrl.ObtenerTodos();
+            var ahora = DateTime.Now;
 
-            var pin = new Pin(mapaView)
+            Dispatcher.Dispatch(async () =>
             {
-                Label = est.Nombre ?? "Estadio",
-                Position = new Position(est.Latitud, est.Longitud),
-                Type = PinType.Pin,
-                Color = proximo != null ? Colors.Red : Colors.Gray,
-                Tag = proximo
-            };
-            mapaView.Pins.Add(pin);
-        }
+                _capaConJuegos.Clear();
+                _capaSinJuegos.Clear();
 
-        if (estadios.Count > 0)
+                foreach (var est in estadios)
+                {
+                    if (string.IsNullOrEmpty(est.Id) || (est.Latitud == 0 && est.Longitud == 0)) continue;
+
+                    var juegos = await _juegosCtrl.ObtenerPorEstadioId(est.Id);
+                    var proximo = juegos
+                        .Where(j => j.FechaHora > ahora && j.EsActivo)
+                        .OrderBy(j => j.FechaHora)
+                        .FirstOrDefault();
+
+                    var mercator = SphericalMercator.FromLonLat(est.Longitud, est.Latitud);
+                    var feature = new GeometryFeature { Geometry = new NetTopologySuite.Geometries.Point(mercator.x, mercator.y) };
+
+                    feature["Nombre"] = est.Nombre;
+                    feature["Juego"] = proximo;
+
+                    // INYECCIÓN DE HITBOX: Le damos el estilo directamente al feature para que tu Oppo lo reconozca al tocar
+                    feature.Styles.Add(new Mapsui.Styles.SymbolStyle
+                    {
+                        SymbolScale = 0.8,
+                        Fill = new Mapsui.Styles.Brush(proximo != null ? Mapsui.Styles.Color.Red : Mapsui.Styles.Color.Gray),
+                        Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 2),
+                        SymbolType = Mapsui.Styles.SymbolType.Ellipse
+                    });
+
+                    if (proximo != null) _capaConJuegos.Add(feature);
+                    else _capaSinJuegos.Add(feature);
+                }
+
+                _capaConJuegos.DataHasChanged();
+                _capaSinJuegos.DataHasChanged();
+                mapaControl.Refresh();
+
+                if (estadios.Count > 0)
+                {
+                    var centroMercator = SphericalMercator.FromLonLat(estadios[0].Longitud, estadios[0].Latitud);
+                    mapaControl.Map?.Navigator.CenterOn(new Mapsui.MPoint(centroMercator.x, centroMercator.y));
+                    mapaControl.Map?.Navigator.ZoomTo(200);
+                }
+            });
+        }
+        catch (Exception ex)
         {
-            var primer = estadios[0];
-            var (x, y) = SphericalMercator.FromLonLat(primer.Longitud, primer.Latitud);
-            mapaView.Map?.Navigator.CenterOn(new Mapsui.MPoint(x, y));
-            mapaView.Map?.Navigator.ZoomTo(200);
+            await DisplayAlert("Error", ex.Message, "OK");
         }
     }
 
-    private async void OnPinEstadioClicked(object? sender, PinClickedEventArgs e)
+    private async void OnNavegarClicked(object sender, EventArgs e)
     {
-        if (e.Pin == null) return;
-        e.Handled = true;
-
-        string estadioNombre = e.Pin.Label;
-        var proximoJuego = e.Pin.Tag as Juego;
-
-        if (proximoJuego != null)
+        if (_destinoSeleccionado != null)
         {
-            cardSinEventos.IsVisible = false;
-            cardReporte.IsVisible = true;
-            lblNombreEstadio.Text = estadioNombre;
-            lblEquipos.Text = $"{proximoJuego.EquipoLocal} VS {proximoJuego.EquipoVisita}";
-            lblFechaHora.Text = proximoJuego.FechaHora.ToString("f");
-
-            if (!string.IsNullOrEmpty(proximoJuego.Id))
-            {
-                lblBoletosVendidos.Text = (await _ventasCtrl.TotalBoletosVendidos(proximoJuego.Id)).ToString();
-                lblRecaudado.Text = (await _ventasCtrl.TotalRecaudado(proximoJuego.Id)).ToString("C");
-            }
+            var geoPos = SphericalMercator.ToLonLat(_destinoSeleccionado.X, _destinoSeleccionado.Y);
+            await Map.OpenAsync(geoPos.lat, geoPos.lon, new MapLaunchOptions { Name = "Destino", NavigationMode = NavigationMode.Driving });
         }
     }
 
@@ -98,47 +166,50 @@ public partial class MapsPage : ContentPage
         try
         {
             var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
-            if (status != PermissionStatus.Granted)
-            {
-                status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
-            }
+            if (status != PermissionStatus.Granted) status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
 
             if (status == PermissionStatus.Granted)
             {
-                _isGpsActive = !_isGpsActive;
-
-                if (_isGpsActive)
+                _isTracking = !_isTracking;
+                if (_isTracking)
                 {
-                    Device.StartTimer(TimeSpan.FromSeconds(5), () => {
-                        ActualizarGpsTask();
-                        return _isGpsActive;
+                    Task.Run(async () =>
+                    {
+                        while (_isTracking)
+                        {
+                            var location = await Geolocation.GetLocationAsync(new GeolocationRequest(GeolocationAccuracy.High, TimeSpan.FromSeconds(5)));
+                            if (location != null)
+                            {
+                                Dispatcher.Dispatch(() =>
+                                {
+                                    var gpsMercator = SphericalMercator.FromLonLat(location.Longitude, location.Latitude);
+
+                                    _capaGPS.Clear();
+
+                                    var miFeature = new GeometryFeature { Geometry = new NetTopologySuite.Geometries.Point(gpsMercator.x, gpsMercator.y) };
+                                    miFeature.Styles.Add(new Mapsui.Styles.SymbolStyle
+                                    {
+                                        SymbolScale = 0.8,
+                                        Fill = new Mapsui.Styles.Brush(Mapsui.Styles.Color.Blue),
+                                        Outline = new Mapsui.Styles.Pen(Mapsui.Styles.Color.White, 2),
+                                        SymbolType = Mapsui.Styles.SymbolType.Ellipse
+                                    });
+
+                                    _capaGPS.Add(miFeature);
+                                    _capaGPS.DataHasChanged();
+
+                                    mapaControl.Map?.Navigator.CenterOn(new Mapsui.MPoint(gpsMercator.x, gpsMercator.y));
+                                    mapaControl.Map?.Navigator.ZoomTo(50);
+                                    mapaControl.Refresh();
+                                });
+                            }
+                            await Task.Delay(5000);
+                        }
                     });
                 }
             }
         }
-        catch (Exception ex)
-        {
-            await DisplayAlert("Error GPS", ex.Message, "OK");
-        }
-    }
-
-    private async void ActualizarGpsTask()
-    {
-        var request = new GeolocationRequest(GeolocationAccuracy.High, TimeSpan.FromSeconds(5));
-        var location = await Geolocation.GetLocationAsync(request);
-        if (location != null)
-        {
-            if (_userLocationPin == null)
-            {
-                _userLocationPin = new Pin(mapaView) { Label = "Mi Ubicación", Color = Colors.Blue, Type = PinType.Pin };
-                mapaView.Pins.Add(_userLocationPin);
-            }
-            _userLocationPin.Position = new Position(location.Latitude, location.Longitude);
-
-            var (miX, miY) = SphericalMercator.FromLonLat(location.Longitude, location.Latitude);
-            mapaView.Map?.Navigator.CenterOn(new Mapsui.MPoint(miX, miY));
-            mapaView.Map?.Navigator.ZoomTo(50);
-        }
+        catch (Exception ex) { await DisplayAlert("Error GPS", ex.Message, "OK"); }
     }
 
     private void OnCerrarReporteClicked(object sender, EventArgs e)

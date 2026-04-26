@@ -10,14 +10,14 @@ namespace Venta_Boletos.Models
 {
     public class Estadio
     {
-        [BsonId]
-        [BsonRepresentation(BsonType.ObjectId)]
+        [BsonId] // Le dice a Mongo: "Este es tu _id principal"
+        [BsonRepresentation(BsonType.ObjectId)] // Convierte el código raro de Mongo a string de C#
         public string? Id { get; set; }
+
         public string? Nombre { get; set; }
         public double Latitud { get; set; }
         public double Longitud { get; set; }
 
-        // Esto soluciona el problema visual del Picker
         public override string ToString()
         {
             return Nombre ?? "Sin Nombre";
